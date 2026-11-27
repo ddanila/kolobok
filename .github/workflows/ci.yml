@@ -32,9 +32,7 @@ jobs:
       - name: Cache Open Watcom download
         uses: actions/cache@v6
         with:
-          path: |
-            .tools/open-watcom-linux-x64
-            .tools/ow-snapshot.tar.xz
+          path: ~/.cache/open-watcom
           key: watcom-${{ runner.os }}-${{ hashFiles('tools/bootstrap-watcom.sh', 'tools/watcom-env.sh') }}
 
       - name: Cross-compile the DOS binaries
@@ -77,7 +75,7 @@ jobs:
       - name: Cache Open Watcom download
         uses: actions/cache@v6
         with:
-          path: .tools/open-watcom-linux-x64
+          path: ~/.cache/open-watcom
           key: watcom-${{ runner.os }}-${{ hashFiles('tools/bootstrap-watcom.sh', 'tools/watcom-env.sh') }}
 
       - name: Cross-compile the DOS binaries

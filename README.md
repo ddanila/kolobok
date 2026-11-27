@@ -63,6 +63,9 @@ make test
 make dist
 ```
 
+The bootstrap shares checksum-verified Watcom downloads under
+`${XDG_CACHE_HOME:-$HOME/.cache}/open-watcom`. Extracted tools stay in this checkout.
+
 The first build installs a pinned Open Watcom toolchain under `.tools/`,
 selected for the host by `tools/watcom-env.sh`. Linux x86-64 uses the published
 installer; macOS arm64 and x86-64 use the same release's `ow-snapshot.tar.xz`,

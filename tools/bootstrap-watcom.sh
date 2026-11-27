@@ -9,6 +9,29 @@ tool_root="$project_root/.tools"
 linux_installer_sha="e1bc4e88fa47191118f29e53731e7f4542803c7f4c503e15d72f1f571ac0832f"
 snapshot_sha="6279e1bf7aea4ceba24539d7924f095142047fa55d352b3ba96f33c81ededd32"
 
+# Return the path of a verified archive. Publish completed downloads atomically.
+watcom_archive() (
+    set -e
+    local sha=$1 asset=$2 legacy=$3
+    local dir="${XDG_CACHE_HOME:-$HOME/.cache}/open-watcom/$sha"
+    local archive="$dir/$asset"
+    mkdir -p "$dir"
+    if [[ ! -f "$archive" ]]; then
+        tmp=$(mktemp "$dir/.download.XXXXXXXX")
+        trap 'rm -f -- "$tmp"' EXIT
+        if [[ -f "$legacy" ]]; then
+            cp "$legacy" "$tmp"
+        else
+            curl -fL --retry 2 -o "$tmp" "$watcom_release_base/$asset"
+        fi
+        watcom_verify_sha256 "$sha" "$tmp"
+        mv "$tmp" "$archive"
+    else
+        watcom_verify_sha256 "$sha" "$archive"
+    fi
+    printf '%s\n' "$archive"
+)
+
 if [[ -x "$watcom_root/$watcom_bindir/wcl" && -x "$watcom_root/$watcom_bindir/wlink" ]]; then
     echo "Open Watcom: already installed at $watcom_root"
     exit 0
@@ -17,11 +40,7 @@ mkdir -p "$tool_root"
 
 case "$watcom_host" in
     linux-x64)
-        installer="$tool_root/open-watcom-linux-x64"
-        if [[ ! -f "$installer" ]]; then
-            curl -fL --retry 2 -o "$installer" "$watcom_release_base/open-watcom-2_0-c-linux-x64"
-        fi
-        watcom_verify_sha256 "$linux_installer_sha" "$installer"
+        installer=$(watcom_archive "$linux_installer_sha" "open-watcom-2_0-c-linux-x64" "$tool_root/open-watcom-linux-x64")
         mkdir -p "$watcom_root"
         unzip -q -o "$installer" -d "$watcom_root"
         ;;
@@ -29,11 +48,7 @@ case "$watcom_host" in
         # No macOS installer is published, but the release snapshot carries the
         # CI-built macOS hosts. Only the host binaries, headers, and 16-bit DOS
         # libraries are unpacked; the snapshot also holds every other host.
-        snapshot="$tool_root/ow-snapshot.tar.xz"
-        if [[ ! -f "$snapshot" ]]; then
-            curl -fL --retry 2 -o "$snapshot" "$watcom_release_base/ow-snapshot.tar.xz"
-        fi
-        watcom_verify_sha256 "$snapshot_sha" "$snapshot"
+        snapshot=$(watcom_archive "$snapshot_sha" "ow-snapshot.tar.xz" "$tool_root/ow-snapshot.tar.xz")
         mkdir -p "$watcom_root"
         tar -xJf "$snapshot" -C "$watcom_root" --strip-components=1 \
             "./$watcom_bindir" ./h ./lib286 ./lib386
